@@ -101,7 +101,7 @@ export default class MenuWindow extends HTMLElement {
      * @param {UserWindows} newWindow 
      * @param {Boolean} updateHistory
      */
-    async changeWindow(newWindow, menuId, updateHistory = true) {
+    changeWindow(newWindow, menuId, updateHistory = true) {
         Utils.musicViewer.close()
         let menu = this.shadowRoot.getElementById(menuId)
         if ((!this.anWindow || newWindow != this.anWindow.enum) || this.forceUpdateHistory)
