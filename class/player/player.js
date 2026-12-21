@@ -30,6 +30,7 @@ export default class Player {
     songLoading = true;
     #keepAlive = null;
     metadataLoaded = false;
+    #playRequests = 0;
 
     constructor() {
         if ("audioSession" in navigator) {
@@ -307,6 +308,7 @@ export default class Player {
     }
 
     async play() {
+        this.#playRequests++
         if (this.isLocalMusic) {
             this.audioElement.play()
         }
@@ -350,6 +352,21 @@ export default class Player {
         }
     }
 
+    /** The output device is gone (Bluetooth, headphones): stay paused. */
+    async pauseAfterRouteLoss() {
+        if (!this.currentSong) return "nothing loaded"
+        this.needPlay = false
+        const requests = this.#playRequests
+        // WebKit only paused the media element: the platform player may still believe it is playing and restart it
+        // a moment later, so send a few real pauses, unless a play is asked meanwhile
+        for (const delay of [0, 1500, 1500]) {
+            await new Promise(r => setTimeout(r, delay))
+            if (this.#playRequests != requests) return "play requested meanwhile"
+            await this.pause()
+        }
+        return "paused"
+    }
+
     /** Resume the silent keep-alive audio (WebKit pauses it on call / route-change interruptions). */
     async ensureKeepAlive() {
         const d = this.#keepAlive;
@@ -371,6 +388,8 @@ export default class Player {
 
         // Called by native once the audio session is back
         window.listeners.keepAlive = () => this.ensureKeepAlive();
+        // Called by native when the output device disconnects
+        window.listeners.routeLost = () => this.pauseAfterRouteLoss();
 
         // Tell native whether the page is producing audio, so it doesn't restart its own loop on top of it
         let lastReported = null;
