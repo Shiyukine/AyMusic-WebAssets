@@ -13,10 +13,16 @@ export default class TaskHandler {
     }
 
     static async addAdblock() {
-        console.log("Loading adblock injecter")
-        let script = await (await fetch(Utils.servURL + "/dl/AyMusic/scripts/adblock_content.js")).text()
-        this.blockAdsContent = script
-        console.log("Adblock injecter loaded")
+        try {
+            console.log("Loading adblock injecter")
+            let script = await (await fetch(Utils.servURL + "/dl/AyMusic/scripts/adblock_content.js")).text()
+            this.blockAdsContent = script
+            console.log("Adblock injecter loaded")
+        } catch (e) {
+            console.error("Failed to load adblock injecter")
+            console.error(e)
+            this.blockAdsContent = ""
+        }
     }
 
     static addTask(url, script, channel, displayFailError /*deprecated*/, stopTaskManually, callback, needDisplayNone = true, playJs = "") {
