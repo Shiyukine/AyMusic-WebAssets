@@ -7,47 +7,20 @@ export default class ImageCacheHandler {
             console.warn("Service worker is not supported on iOS, using app://cachenew scheme for image caching instead.");
             return;
         }
+        const configure = (worker) => {
+            for (const url of [Utils.servURL + "dl/", Utils.servURL + "api/", "google.com"]) {
+                worker.postMessage({ action: "excludeResource", url, includes: true });
+            }
+            Utils.postMessageSW = worker.postMessage.bind(worker);
+        };
+        // a new worker starts without the exclusions, so send them again when it takes over
+        navigator.serviceWorker.addEventListener("controllerchange", () => configure(navigator.serviceWorker.controller));
         try {
-            const registration = await navigator.serviceWorker.register("/sw.js", {
-                scope: "/",
-            });
-            if (registration.installing) {
-                console.log("Service worker installing");
-            } else if (registration.waiting) {
-                console.log("Service worker installed");
-            } else if (registration.active) {
-                console.log("Service worker active");
-            }
-            if (Utils.app.versionId != Utils.app.getSetting("serviceWorkerVersionCode")) {
-                console.log("Service worker version changed, unregistering old service worker");
-                await registration.unregister();
-                await navigator.serviceWorker.register("/sw.js", {
-                    scope: "/",
-                });
-                Utils.app.changeSetting("serviceWorkerVersionCode", Utils.app.versionId);
-            }
+            await navigator.serviceWorker.register("/sw.js", { scope: "/" });
         } catch (error) {
             console.error(`Registration failed with ${error}`);
         }
-
-        navigator.serviceWorker.ready.then((registration) => {
-            registration.active.postMessage({
-                action: "excludeResource",
-                url: Utils.servURL + "dl/",
-                includes: true,
-            });
-            registration.active.postMessage({
-                action: "excludeResource",
-                url: Utils.servURL + "api/",
-                includes: true,
-            });
-            registration.active.postMessage({
-                action: "excludeResource",
-                url: "google.com",
-                includes: true,
-            });
-            Utils.postMessageSW = registration.active.postMessage.bind(registration.active);
-        });
+        navigator.serviceWorker.ready.then((registration) => configure(registration.active));
     }
 
     static getCacheForImageUrl(url, renew = false) {
@@ -59,8 +32,8 @@ export default class ImageCacheHandler {
         else {
             if (renew) {
                 navigator.serviceWorker.controller.postMessage({
-                    action: "deleteCache",
-                    cacheKey: url
+                    action: "removeCache",
+                    key: url
                 })
             }
             return url

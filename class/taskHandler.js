@@ -15,8 +15,9 @@ export default class TaskHandler {
     static async addAdblock() {
         try {
             console.log("Loading adblock injecter")
-            let script = await (await fetch(Utils.servURL + "/dl/AyMusic/scripts/adblock_content.js")).text()
-            this.blockAdsContent = script
+            const response = await fetch(Utils.servURL + "dl/AyMusic/scripts/adblock_content.js")
+            if (!response.ok) throw new Error("HTTP " + response.status)
+            this.blockAdsContent = await response.text()
             console.log("Adblock injecter loaded")
         } catch (e) {
             console.error("Failed to load adblock injecter")

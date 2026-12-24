@@ -1,3 +1,5 @@
+const alwaysCached = ["/dl/AyMusic/scripts/adblock_content.js"];
+
 const addResourcesToCache = async (resources) => {
     const cache = await caches.open("v1");
     await cache.addAll(resources);
@@ -37,6 +39,7 @@ const excludedResources = [
 ];
 
 const isExcluded = (url) => {
+    if (alwaysCached.some((path) => url.endsWith(path))) return false;
     return excludedResources.some((resource) => {
         if (resource.includes) {
             return url.includes(resource.url);
@@ -77,16 +80,14 @@ const cacheFirst = async ({
     // Next try to get the resource from the network
     try {
         const responseFromNetwork = await fetch(request);
-        // response may be used only once
-        // we need to save clone to put one copy in cache
-        // and serve second one
-        event.waitUntil(putInCache(request, responseFromNetwork.clone()));
+        // don't cache 404/500; "opaque" = cross-origin images, whose status is hidden
+        if (responseFromNetwork.ok || responseFromNetwork.type === "opaque") {
+            event.waitUntil(putInCache(request, responseFromNetwork.clone()));
+        }
         return responseFromNetwork;
     } catch (error) {
-        return new Response("Network error happened", {
-            status: 408,
-            headers: { "Content-Type": "text/plain" },
-        });
+        console.error(error, request.url);
+        return Response.error(); // the page's fetch() now rejects
     }
 };
 
@@ -122,8 +123,13 @@ self.addEventListener("fetch", (event) => {
 });
 
 self.addEventListener("activate", (event) => {
-    event.waitUntil(self.registration?.navigationPreload.enable());
+    event.waitUntil(Promise.all([
+        self.registration?.navigationPreload.enable(),
+        self.clients.claim(), // take over the page that is already open
+    ]));
 });
+
+self.addEventListener("install", () => self.skipWaiting()); // don't wait for the next launch
 
 addEventListener("message", (event) => {
     if (event.data.action === "deleteCache") {
@@ -144,6 +150,13 @@ addEventListener("message", (event) => {
         const url = event.data.url;
         const includes = event.data.includes || false; // Default to false if not provided
         excludeResource(url, includes);
+        return;
+    }
+    if(event.data.action === "addAlwaysCached") {
+        const url = event.data.url;
+        if (!alwaysCached.includes(url)) {
+            alwaysCached.push(url);
+        }
         return;
     }
 });
