@@ -41,6 +41,14 @@ export default class Update {
                     if (Utils.app.platform == "Android") {
                         Update.infoPanel.changeText("New version available", "An update is available. Please install the update.")
                     }
+                    else if (Utils.app.platform == "iOS") {
+                        let info = new InfoPanel("Update required", "A new version of AyMusic is available.\nPlease open AltStore or SideStore to update the app.");
+                        info.style.width = info.style.height = "100%";
+                        info.style.position = "absolute";
+                        info.style.top = info.style.left = "0";
+                        info.style.zIndex = "1001"; // above the other panels
+                        document.body.appendChild(info);
+                    }
                     else {
                         Update.infoPanel.changeText(null, "Applying update...")
                     }
