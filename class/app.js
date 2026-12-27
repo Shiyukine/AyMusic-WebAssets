@@ -32,8 +32,9 @@ export default class App {
     * @param {Number} versionId ID version
     * @param {Object} remoteClient Object to send information on the client
     * @param {Boolean} isRelease Know if the package is in release state or not
+    * @param {Object} env Environment variables
     */
-    async registerClient(platform, versionName, versionId, remoteClient, isRelease) {
+    async registerClient(platform, versionName, versionId, remoteClient, isRelease, env) {
         if (!this.registered && this.haveCallback.toString() != "function () { }") {
             this.registered = true;
             try {
@@ -58,6 +59,7 @@ export default class App {
                 this.versionId = versionId;
                 this.remoteClient = remoteClient;
                 this.isRelease = isRelease;
+                this.env = env;
                 let newS = await this.remoteClient.getSettingFile()
                 if (newS) {
                     newS = JSON.parse(newS)

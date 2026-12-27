@@ -68,10 +68,7 @@ async function main() {
                 console.log("Getting server URL");
                 await TaskHandler.waitConnected()
                 Utils.realServURL = (await (await fetch("https://raw.githubusercontent.com/Shiyukine/Shiyukine/main/serv.txt")).text()).replace("\n", "");
-                if (Utils.app.isRelease)
-                    Utils.servURL = Utils.realServURL;
-                else
-                    Utils.servURL = "https://192.168.0.33/";
+                Utils.servURL = Utils.app.env.CUSTOM_SERV_URL || Utils.realServURL;
                 await Utils.app.remoteClient.changeServURL(Utils.servURL)
                 console.log("Server URL: " + Utils.servURL);
                 //
